@@ -1,0 +1,516 @@
+
+<!DOCTYPE html>
+<html lang="zh-CN">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>安防监控 - 全功能版</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            background: #0f0f23;
+            min-height: 100vh;
+            color: #fff;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 20px;
+            padding: 20px;
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+
+        @media (max-width: 900px) {
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .header {
+            grid-column: span 2;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px 25px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+        }
+
+        @media (max-width: 900px) {
+            .header {
+                grid-column: span 1;
+            }
+        }
+
+        .logo {
+            font-size: 1.5em;
+            font-weight: bold;
+        }
+
+        .logo span {
+            color: #00d4ff;
+        }
+
+        .status-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 8px;
+            animation: pulse 2s infinite;
+        }
+
+        .status-dot.online {
+            background: #00ff88;
+        }
+
+        .status-dot.offline {
+            background: #ff4757;
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0.5;
+            }
+        }
+
+        .main-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .video-card {
+            background: linear-gradient(145deg, #1a1a2e, #16213e);
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+        }
+
+        .video-header {
+            padding: 15px 20px;
+            background: rgba(0, 0, 0, 0.3);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .video-frame {
+            aspect-ratio: 16/9;
+            background: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .video-frame img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        .overlay-info {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 8px 12px;
+            border-radius: 8px;
+            font-size: 0.9em;
+        }
+
+        .joystick-container {
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 40px;
+        }
+
+        .joystick {
+            width: 150px;
+            height: 150px;
+            background: radial-gradient(circle, #2d2d44 0%, #1a1a2e 100%);
+            border-radius: 50%;
+            display: grid;
+            grid-template-areas:
+                ". up ."
+                "left center right"
+                ". down .";
+            padding: 15px;
+            gap: 5px;
+        }
+
+        .joy-btn {
+            width: 40px;
+            height: 40px;
+            border: none;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            font-size: 1.2em;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .joy-btn:hover {
+            transform: scale(1.1);
+        }
+
+        .joy-btn:active {
+            transform: scale(0.95);
+        }
+
+        .joy-up {
+            grid-area: up;
+            justify-self: center;
+        }
+
+        .joy-down {
+            grid-area: down;
+            justify-self: center;
+        }
+
+        .joy-left {
+            grid-area: left;
+            align-self: center;
+        }
+
+        .joy-right {
+            grid-area: right;
+            align-self: center;
+        }
+
+        .joy-center {
+            grid-area: center;
+            background: linear-gradient(135deg, #f093fb, #f5576c);
+        }
+
+        .side-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .card {
+            background: linear-gradient(145deg, #1a1a2e, #16213e);
+            border-radius: 15px;
+            padding: 20px;
+        }
+
+        .card-title {
+            font-size: 1.1em;
+            margin-bottom: 15px;
+            color: #00d4ff;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .env-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+        }
+
+        .env-item {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 15px;
+            border-radius: 12px;
+            text-align: center;
+        }
+
+        .env-value {
+            font-size: 2em;
+            font-weight: bold;
+            background: linear-gradient(90deg, #00d4ff, #7b2cbf);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .env-label {
+            color: #888;
+            font-size: 0.9em;
+            margin-top: 5px;
+        }
+
+        .alert-list {
+            max-height: 200px;
+            overflow-y: auto;
+        }
+
+        .alert-item {
+            padding: 12px;
+            background: rgba(255, 71, 87, 0.1);
+            border-left: 3px solid #ff4757;
+            border-radius: 0 8px 8px 0;
+            margin-bottom: 10px;
+            font-size: 0.9em;
+        }
+
+        .alert-item.warning {
+            background: rgba(255, 193, 7, 0.1);
+            border-color: #ffc107;
+        }
+
+        .action-buttons {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .action-btn {
+            padding: 15px;
+            border: none;
+            border-radius: 12px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .action-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .btn-photo {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+        }
+
+        .btn-record {
+            background: linear-gradient(135deg, #f093fb, #f5576c);
+            color: white;
+        }
+
+        .btn-alarm {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a5a);
+            color: white;
+        }
+
+        .btn-light {
+            background: linear-gradient(135deg, #ffd93d, #ff9500);
+            color: #333;
+        }
+
+        .ip-input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #333;
+            border-radius: 10px;
+            background: rgba(0, 0, 0, 0.3);
+            color: white;
+            font-size: 1em;
+            margin-bottom: 10px;
+        }
+
+        .ip-input:focus {
+            outline: none;
+            border-color: #00d4ff;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="dashboard">
+        <div class="header">
+            <div class="logo">🏠 智能<span>安防</span>监控</div>
+            <div>
+                <span class="status-dot" id="statusDot"></span>
+                <span id="connectionStatus">未连接</span>
+            </div>
+        </div>
+
+        <div class="main-panel">
+            <div class="video-card">
+                <div class="video-header">
+                    <span>📹 实时画面</span>
+                    <span id="timestamp">--:--:--</span>
+                </div>
+                <div class="video-frame">
+                    <img id="videoStream" src="" alt="视频流" style="display:none;">
+                    <span id="placeholder" style="color:#666;">等待连接...</span>
+                    <div class="overlay-info" style="display:none;" id="overlayInfo">
+                        🔴 REC | HD
+                    </div>
+                </div>
+                <div class="joystick-container">
+                    <div class="joystick">
+                        <button class="joy-btn joy-up" onclick="servoMove('up')">↑</button>
+                        <button class="joy-btn joy-left" onclick="servoMove('left')">←</button>
+                        <button class="joy-btn joy-center" onclick="servoMove('center')">●</button>
+                        <button class="joy-btn joy-right" onclick="servoMove('right')">→</button>
+                        <button class="joy-btn joy-down" onclick="servoMove('down')">↓</button>
+                    </div>
+                    <div class="action-buttons" style="width: 200px;">
+                        <button class="action-btn btn-photo" onclick="capturePhoto()">📸 拍照</button>
+                        <button class="action-btn btn-record" onclick="toggleRecord()">⏺️ 录制</button>
+                        <button class="action-btn btn-alarm" onclick="triggerAlarm()">🚨 警报</button>
+                        <button class="action-btn btn-light" onclick="toggleLight()">💡 补光</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="side-panel">
+            <div class="card">
+                <div class="card-title">⚙️ 连接设置</div>
+                <input type="text" class="ip-input" id="camIP" placeholder="ESP32-CAM IP 地址" value="192.168.1.100">
+                <button class="action-btn btn-photo" style="width:100%;" onclick="connectCamera()">📡 连接摄像头</button>
+            </div>
+
+            <div class="card">
+                <div class="card-title">🌡️ 环境监测</div>
+                <div class="env-grid">
+                    <div class="env-item">
+                        <div class="env-value" id="tempValue">--</div>
+                        <div class="env-label">温度 °C</div>
+                    </div>
+                    <div class="env-item">
+                        <div class="env-value" id="humValue">--</div>
+                        <div class="env-label">湿度 %</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">⚠️ 报警记录</div>
+                <div class="alert-list" id="alertList">
+                    <div class="alert-item warning">系统启动，等待连接...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let ESP32_IP = "192.168.1.100";
+        let isRecording = false;
+        let lightOn = false;
+
+        // 更新时间戳
+        setInterval(() => {
+            document.getElementById('timestamp').textContent = new Date().toLocaleTimeString();
+        }, 1000);
+
+        function connectCamera() {
+            ESP32_IP = document.getElementById('camIP').value;
+            const img = document.getElementById('videoStream');
+            const placeholder = document.getElementById('placeholder');
+            const overlay = document.getElementById('overlayInfo');
+
+            img.src = `http://${ESP32_IP}:81/stream`;
+
+            img.onload = () => {
+                img.style.display = 'block';
+                placeholder.style.display = 'none';
+                overlay.style.display = 'block';
+                setConnectionStatus(true);
+                addAlert('摄像头连接成功', 'warning');
+                fetchEnvData();
+            };
+
+            img.onerror = () => {
+                setConnectionStatus(false);
+                addAlert('摄像头连接失败', 'error');
+            };
+        }
+
+        function setConnectionStatus(online) {
+            const dot = document.getElementById('statusDot');
+            const text = document.getElementById('connectionStatus');
+            dot.className = 'status-dot ' + (online ? 'online' : 'offline');
+            text.textContent = online ? '已连接' : '连接失败';
+        }
+
+        function servoMove(direction) {
+            fetch(`http://${ESP32_IP}/control?servo=${direction}`)
+                .then(() => addAlert(`舵机移动: ${direction}`, 'warning'))
+                .catch(() => addAlert('舵机控制失败', 'error'));
+        }
+
+        function capturePhoto() {
+            fetch(`http://${ESP32_IP}/capture`)
+                .then(res => res.blob())
+                .then(blob => {
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `photo_${Date.now()}.jpg`;
+                    a.click();
+                    addAlert('照片已保存', 'warning');
+                })
+                .catch(() => addAlert('拍照失败', 'error'));
+        }
+
+        function toggleRecord() {
+            isRecording = !isRecording;
+            addAlert(isRecording ? '开始录制' : '停止录制', 'warning');
+            // 实际录制需要后端支持
+        }
+
+        function triggerAlarm() {
+            fetch(`http://${ESP32_IP}/alarm?state=on`)
+                .then(() => addAlert('警报已触发!', 'error'))
+                .catch(() => addAlert('警报触发失败', 'error'));
+        }
+
+        function toggleLight() {
+            lightOn = !lightOn;
+            fetch(`http://${ESP32_IP}/light?state=${lightOn ? 'on' : 'off'}`)
+                .then(() => addAlert(lightOn ? '补光灯已开启' : '补光灯已关闭', 'warning'))
+                .catch(() => addAlert('灯光控制失败', 'error'));
+        }
+
+        function fetchEnvData() {
+            fetch(`http://${ESP32_IP}/env`)
+                .then(res => res.json())
+                .then(data => {
+                    document.getElementById('tempValue').textContent = data.temp.toFixed(1);
+                    document.getElementById('humValue').textContent = data.hum.toFixed(1);
+                })
+                .catch(() => { });
+
+            // 每5秒刷新
+            setTimeout(fetchEnvData, 5000);
+        }
+
+        function addAlert(message, type) {
+            const list = document.getElementById('alertList');
+            const time = new Date().toLocaleTimeString();
+            const item = document.createElement('div');
+            item.className = 'alert-item ' + (type === 'warning' ? 'warning' : '');
+            item.textContent = `[${time}] ${message}`;
+            list.insertBefore(item, list.firstChild);
+
+            // 最多保留10条
+            while (list.children.length > 10) {
+                list.removeChild(list.lastChild);
+            }
+        }
+    </script>
+</body>
+
+</html>
